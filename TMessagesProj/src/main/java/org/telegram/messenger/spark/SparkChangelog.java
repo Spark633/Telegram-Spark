@@ -19,6 +19,9 @@ public class SparkChangelog {
     }
 
     public static final Release[] RELEASES = {
+        new Release("0.29", "03.12.2026",
+            "Neue Gruppensuche (⋮ in der Chatliste → ✦ Gruppensuche): mehrere Schlagworte, jedes einzeln und kombiniert gesucht, optional #Hashtags in Kanalbeiträgen; lädt Beschreibung und Mitgliederzahl, sortiert nach Treffern; Filter Gruppen/Kanäle und Mindest-Mitglieder"
+        ),
         new Release("0.28", "16.11.2026",
             "Währungen umrechnen: „✦ Umrechnen“ im Nachrichten-Menü bei Nachrichten mit Beträgen (z. B. 20 $, £15, 100 USD, 5k ₹) – Tageskurse (open.er-api.com, sonst Europäische Zentralbank), auch Rubel (₽, руб, р.), Hrywnja und viele mehr",
             "Optional: Umrechnung automatisch als graue Zeile unter der Nachricht (Nachrichten → Nachrichten-Werkzeuge, standardmäßig aus); Zielwährung wählbar",
