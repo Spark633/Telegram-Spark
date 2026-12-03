@@ -13795,6 +13795,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         if (org.telegram.messenger.spark.SparkConfig.get(org.telegram.messenger.spark.SparkConfig.GROUP_SEARCH)) {
             io.add(R.drawable.msg_search, org.telegram.ui.spark.SparkUi.mark("Gruppensuche"), () -> presentFragment(new org.telegram.ui.spark.SparkGroupSearchActivity())); // Sparkgram
         }
+        if (org.telegram.messenger.spark.SparkConfig.get(org.telegram.messenger.spark.SparkConfig.MSG_SEARCH)) {
+            io.add(R.drawable.msg_search, org.telegram.ui.spark.SparkUi.mark("Nachrichtensuche"), () -> presentFragment(new org.telegram.ui.spark.SparkMessageSearchActivity())); // Sparkgram
+        }
         final boolean isCurrentThemeDark;
         if (resourceProvider != null) {
             isCurrentThemeDark = resourceProvider.isDark();

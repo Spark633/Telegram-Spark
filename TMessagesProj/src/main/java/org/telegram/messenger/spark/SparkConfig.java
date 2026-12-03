@@ -121,6 +121,7 @@ public class SparkConfig {
     public static final String CURRENCY_MENU = "currencyMenu";
     public static final String CURRENCY_AUTO = "currencyAuto";
     public static final String GROUP_SEARCH = "groupSearch";
+    public static final String MSG_SEARCH = "msgSearch";
     // Sortierung: ungelesene Chats oben
     public static final String UNREAD_FIRST = "unreadFirst";
 
@@ -293,6 +294,7 @@ public class SparkConfig {
             case HIDE_GIFT_BUTTON:
             case CURRENCY_MENU:
             case GROUP_SEARCH:
+            case MSG_SEARCH:
             case TEMPLATES:
             case GHOST_READ:
             case GHOST_TYPING:

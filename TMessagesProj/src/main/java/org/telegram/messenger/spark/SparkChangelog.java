@@ -19,6 +19,11 @@ public class SparkChangelog {
     }
 
     public static final Release[] RELEASES = {
+        new Release("0.31", "03.12.2026",
+            "Neue Nachrichtensuche (⋮ in der Chatliste → ✦ Nachrichtensuche): Suchbegriff mit Filtern „Von“ (Alle / Ich / bestimmte Person) und „Wo“ (Überall / Gruppen / Privatchats / Kanäle)",
+            "Bei einer Person werden euer Privatchat und alle gemeinsamen Gruppen gezielt durchsucht – auch ohne Suchbegriff (dann alle ihre Nachrichten)",
+            "Treffer mit Chat, Absender, Datum und Textausschnitt (Begriff fett); antippen springt zur Nachricht; „Mehr laden“ für weitere Treffer"
+        ),
         new Release("0.30", "03.12.2026",
             "Textvorlagen mit Namen (z. B. „Lieblingsessen“); in der Auswahl steht der Name, darunter der Anfang des Textes",
             "„💾 Aktuellen Text als Vorlage speichern …“ im Vorlagen-Menü übernimmt den Text aus dem Eingabefeld – mit Formatierung (fett, kursiv, Spoiler, Links …)",

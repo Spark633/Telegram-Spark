@@ -155,6 +155,7 @@ public class SparkSettingsActivity extends UniversalFragment {
     private static final int ID_CURRENCY_AUTO = 123;
     private static final int ID_CURRENCY_TARGET = 124;
     private static final int ID_GROUP_SEARCH = 125;
+    private static final int ID_MSG_SEARCH = 126;
     private static final String[] PAGE_NAMES = {"", "Profil & Personen", "Nachrichten", "Gruppen", "Medien & Bot", "Privatsphäre", "Organisation", "Übersetzen", "Darstellung"};
     private static final String[] PAGE_INFO = {"", "Profil-Werkzeuge, Personen, Notizen", "Werkzeuge, gelöschte Nachrichten, Vor dem Senden fragen, Schlagwort-Alarm",
         "Admins, Admin-Vorlagen, gelöschte & verlassene Chats", "Medien, Bot", "Ghost-Modus, Zwischenablage, Ausblenden", "Lesezeichen, Vorlagen, Statistiken, Duplikate, Auto-Ordner …",
@@ -396,6 +397,7 @@ public class SparkSettingsActivity extends UniversalFragment {
         items.add(UItem.asHeader(getString(R.string.SparkHeaderGroups)));
         items.add(check(ID_GROUP_ADMINS, R.string.SparkAdminsList, SparkConfig.GROUP_ADMINS));
         items.add(UItem.asCheck(ID_GROUP_SEARCH, SparkUi.mark("Gruppensuche mit Schlagworten (⋮ in der Chatliste)")).setChecked(SparkConfig.getRaw(SparkConfig.GROUP_SEARCH)));
+        items.add(UItem.asCheck(ID_MSG_SEARCH, SparkUi.mark("Nachrichtensuche mit Filtern (⋮ in der Chatliste)")).setChecked(SparkConfig.getRaw(SparkConfig.MSG_SEARCH)));
         items.add(UItem.asCheck(ID_JOIN_REQUESTS, SparkUi.mark("Knopf „Beitrittsanfragen“ in der Chatliste")).setChecked(SparkConfig.getRaw(SparkConfig.JOIN_REQUESTS)));
         items.add(UItem.asCheck(ID_JOIN_NOTIFY, "      Melden, wenn eine Anfrage angenommen wird").setChecked(SparkConfig.getRaw(SparkConfig.JOIN_NOTIFY)));
         if (SparkConfig.getRaw(SparkConfig.JOIN_NOTIFY)) {
@@ -667,6 +669,7 @@ public class SparkSettingsActivity extends UniversalFragment {
             case ID_JOIN_REQUESTS: toggle(SparkConfig.JOIN_REQUESTS); break;
             case ID_HIDE_GIFT: toggle(SparkConfig.HIDE_GIFT_BUTTON); break;
             case ID_GROUP_SEARCH: toggle(SparkConfig.GROUP_SEARCH); break;
+            case ID_MSG_SEARCH: toggle(SparkConfig.MSG_SEARCH); break;
             case ID_CURRENCY_MENU: toggle(SparkConfig.CURRENCY_MENU); break;
             case ID_CURRENCY_AUTO:
                 toggle(SparkConfig.CURRENCY_AUTO);
