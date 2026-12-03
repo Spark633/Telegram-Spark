@@ -194,6 +194,18 @@ public class SparkMessageSearchActivity extends UniversalFragment {
         }
     }
 
+    /** Lange druecken: Text der Nachricht kopieren. */
+    @Override
+    protected boolean onLongClick(UItem item, View view, int position, float x, float y) {
+        int i = item.id - ID_BASE;
+        if (i < 0 || i >= results.size()) return false;
+        String text = results.get(i).message;
+        if (TextUtils.isEmpty(text)) return false;
+        AndroidUtilities.addToClipboard(text);
+        org.telegram.ui.Components.BulletinFactory.of(this).createCopyBulletin("Text kopiert").show();
+        return true;
+    }
+
     private EditText input(String text, String hint) {
         final EditText edit = new EditText(getParentActivity());
         edit.setSingleLine(true);
