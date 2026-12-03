@@ -7,6 +7,7 @@ Wird bei jeder größeren Änderung mitgepflegt, damit der Stand jederzeit nachv
 
 - Sprache: immer Deutsch. Spark633 nutzt Android.
 - Keine eigenen Ideen ungefragt einbauen: neue Vorschläge erst vorstellen, dann nach OK bauen.
+- Pushen nur auf ausdrücklichen Wunsch. Ausnahme: schlägt ein Build fehl, darf der Fix ohne Rückfrage erneut gepusht werden (solange Spark633 nichts anderes sagt).
 - Git: Autor **und** Committer `Spark633 <33431793+Spark633@users.noreply.github.com>`.
   Keine Hinweise auf KI-Werkzeuge in Commits, Code, Dateien, PRs oder Kommentaren.
   Keine Signatur – Hinweise einer Prüfung auf „Unverified“ werden bewusst ignoriert.
