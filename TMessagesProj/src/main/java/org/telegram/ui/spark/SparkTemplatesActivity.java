@@ -1,14 +1,18 @@
 package org.telegram.ui.spark;
 
+import android.content.Context;
+import android.text.InputType;
+import android.text.TextUtils;
 import android.view.View;
 import android.widget.EditText;
-import android.widget.FrameLayout;
+import android.widget.LinearLayout;
 
 import org.telegram.messenger.R;
 import org.telegram.messenger.spark.SparkTemplates;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.Theme;
+import org.telegram.ui.Cells.CheckBoxCell;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.UItem;
 import org.telegram.ui.Components.UniversalAdapter;
@@ -29,34 +33,104 @@ public class SparkTemplatesActivity extends UniversalFragment {
 
     @Override
     protected void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
-        ArrayList<String> list = SparkTemplates.list();
+        ArrayList<SparkTemplates.Item> list = SparkTemplates.list();
         items.add(UItem.asButton(ID_ADD, R.drawable.msg_add, "Neue Vorlage").accent());
+        boolean header = false;
         for (int i = 0; i < list.size(); i++) {
-            String t = list.get(i);
-            items.add(UItem.asButton(ID_BASE + i, t.length() > 60 ? t.substring(0, 60) + " …" : t.replace('\n', ' ')));
+            SparkTemplates.Item t = list.get(i);
+            if (!t.isGlobal()) continue;
+            if (!header) {
+                items.add(UItem.asHeader("Für alle Chats"));
+                header = true;
+            }
+            items.add(UItem.asButton(ID_BASE + i, t.name, t.preview(25)));
         }
-        items.add(UItem.asShadow("Im Chat-Menü „✦ Textvorlagen“ fügst du eine Vorlage ins Eingabefeld ein. Antippen = bearbeiten, lange drücken = löschen. Gilt für alle Konten."));
+        header = false;
+        for (int i = 0; i < list.size(); i++) {
+            SparkTemplates.Item t = list.get(i);
+            if (t.isGlobal()) continue;
+            if (!header) {
+                items.add(UItem.asHeader("Nur für einen Chat"));
+                header = true;
+            }
+            items.add(UItem.asButton(ID_BASE + i, t.name, SparkNotesActivity.dialogName(t.account, t.dialogId)));
+        }
+        items.add(UItem.asShadow("Im Chat: ⋮ → ✦ Sparkgram → Notiz & Medien → Textvorlagen. Dort kannst du auch den Text im Eingabefeld als Vorlage speichern – mit Formatierung. Antippen = bearbeiten, lange drücken = löschen."));
     }
 
-    /** Eingabedialog fuer eine Vorlage (index -1 = neu). */
-    public static void edit(BaseFragment fragment, int index, Runnable done) {
-        ArrayList<String> list = SparkTemplates.list();
-        final EditText edit = new EditText(fragment.getParentActivity());
-        edit.setHint("Text der Vorlage");
-        edit.setMinLines(3);
-        if (index >= 0 && index < list.size()) edit.setText(list.get(index));
-        edit.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
-        edit.setHintTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteHintText));
-        FrameLayout box = new FrameLayout(fragment.getParentActivity());
-        box.addView(edit, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 24, 0, 24, 0));
-        AlertDialog.Builder b = new AlertDialog.Builder(fragment.getParentActivity());
-        b.setTitle(SparkUi.mark(index < 0 ? "Neue Vorlage" : "Vorlage bearbeiten"));
+    private static EditText field(Context ctx, String hint) {
+        EditText e = new EditText(ctx);
+        e.setHint(hint);
+        e.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
+        e.setHintTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteHintText));
+        return e;
+    }
+
+    /**
+     * Eingabedialog fuer eine Vorlage.
+     * @param index      -1 = neu
+     * @param dialogId   Chat, aus dem heraus gespeichert wird (0 = keiner; dann nur bei bestehenden Chat-Vorlagen waehlbar)
+     * @param prefill    vorbelegter (formatierter) Text, z. B. aus dem Eingabefeld
+     */
+    public static void edit(BaseFragment fragment, int index, int account, long dialogId, CharSequence prefill, Runnable done) {
+        Context ctx = fragment.getParentActivity();
+        if (ctx == null) return;
+        ArrayList<SparkTemplates.Item> list = SparkTemplates.list();
+        final SparkTemplates.Item existing = index >= 0 && index < list.size() ? list.get(index) : null;
+
+        LinearLayout box = new LinearLayout(ctx);
+        box.setOrientation(LinearLayout.VERTICAL);
+        final EditText name = field(ctx, "Name, z. B. Lieblingsessen");
+        name.setSingleLine(true);
+        name.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        final EditText text = field(ctx, "Text der Vorlage");
+        text.setMinLines(3);
+        text.setMaxLines(10);
+        text.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        if (existing != null) {
+            name.setText(existing.name);
+            text.setText(SparkTemplates.toSpannable(existing, text.getPaint().getFontMetricsInt()));
+        } else if (prefill != null) {
+            text.setText(prefill);
+        }
+        box.addView(name, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 24, 0, 24, 0));
+        box.addView(text, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 24, 8, 24, 0));
+
+        // Gueltigkeit: nur dieser Chat / alle Chats
+        final long scopeDialog = existing != null && !existing.isGlobal() ? existing.dialogId : dialogId;
+        final int scopeAccount = existing != null && !existing.isGlobal() ? existing.account : account;
+        final CheckBoxCell only;
+        if (scopeDialog != 0) {
+            only = new CheckBoxCell(ctx, 1);
+            only.setBackground(Theme.getSelectorDrawable(false));
+            String chatName = SparkNotesActivity.dialogName(scopeAccount, scopeDialog);
+            boolean checked = existing != null ? !existing.isGlobal() : false;
+            only.setText("Nur in „" + chatName + "“", "", checked, false);
+            only.setOnClickListener(v -> only.setChecked(!only.isChecked(), true));
+            box.addView(only, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 8, 0, 0));
+        } else {
+            only = null;
+        }
+
+        AlertDialog.Builder b = new AlertDialog.Builder(ctx);
+        b.setTitle(SparkUi.mark(existing == null ? "Neue Vorlage" : "Vorlage bearbeiten"));
         b.setView(box);
         b.setPositiveButton("Speichern", (d, w) -> {
-            String text = edit.getText().toString();
-            if (text.trim().isEmpty()) return;
-            ArrayList<String> l = SparkTemplates.list();
-            if (index >= 0 && index < l.size()) l.set(index, text); else l.add(text);
+            CharSequence content = text.getText();
+            if (content == null || content.toString().trim().isEmpty()) return;
+            ArrayList<SparkTemplates.Item> l = SparkTemplates.list();
+            SparkTemplates.Item it = existing != null && index < l.size() ? l.get(index) : new SparkTemplates.Item();
+            SparkTemplates.setContent(it, scopeAccount, content);
+            String n = name.getText().toString().trim();
+            it.name = TextUtils.isEmpty(n) ? SparkTemplates.defaultName(it.text) : n;
+            if (only != null && only.isChecked()) {
+                it.account = scopeAccount;
+                it.dialogId = scopeDialog;
+            } else {
+                it.account = 0;
+                it.dialogId = 0;
+            }
+            if (existing == null || index >= l.size()) l.add(it);
             SparkTemplates.save(l);
             if (done != null) done.run();
         });
@@ -67,9 +141,9 @@ public class SparkTemplatesActivity extends UniversalFragment {
     @Override
     protected void onClick(UItem item, View view, int position, float x, float y) {
         if (item.id == ID_ADD) {
-            edit(this, -1, () -> listView.adapter.update(true));
+            edit(this, -1, currentAccount, 0, null, () -> listView.adapter.update(true));
         } else if (item.id >= ID_BASE) {
-            edit(this, item.id - ID_BASE, () -> listView.adapter.update(true));
+            edit(this, item.id - ID_BASE, currentAccount, 0, null, () -> listView.adapter.update(true));
         }
     }
 
@@ -77,10 +151,12 @@ public class SparkTemplatesActivity extends UniversalFragment {
     protected boolean onLongClick(UItem item, View view, int position, float x, float y) {
         if (item.id < ID_BASE) return false;
         final int i = item.id - ID_BASE;
+        ArrayList<SparkTemplates.Item> cur = SparkTemplates.list();
+        if (i >= cur.size()) return false;
         AlertDialog.Builder b = new AlertDialog.Builder(getParentActivity());
-        b.setTitle("Vorlage löschen?");
+        b.setTitle("Vorlage „" + cur.get(i).name + "“ löschen?");
         b.setPositiveButton("Löschen", (d, w) -> {
-            ArrayList<String> l = SparkTemplates.list();
+            ArrayList<SparkTemplates.Item> l = SparkTemplates.list();
             if (i < l.size()) l.remove(i);
             SparkTemplates.save(l);
             listView.adapter.update(true);

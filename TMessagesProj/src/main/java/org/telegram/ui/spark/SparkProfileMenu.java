@@ -626,25 +626,59 @@ public class SparkProfileMenu {
         fragment.showDialog(b.create());
     }
 
-    /** Vorlage auswaehlen und ins Eingabefeld einfuegen. */
+    /** Vorlage auswaehlen und ins Eingabefeld einfuegen (Vorlagen dieses Chats zuerst). */
     private static void insertTemplate(org.telegram.ui.ChatActivity chat) {
-        java.util.ArrayList<String> list = org.telegram.messenger.spark.SparkTemplates.list();
+        final int account = chat.getCurrentAccount();
+        final long dialogId = chat.getDialogId();
+        final java.util.ArrayList<org.telegram.messenger.spark.SparkTemplates.Item> list = org.telegram.messenger.spark.SparkTemplates.list();
+        final java.util.ArrayList<Integer> idx = org.telegram.messenger.spark.SparkTemplates.indicesFor(list, account, dialogId);
+        final org.telegram.ui.Components.ChatActivityEnterView input = chat.getChatActivityEnterView();
+        final CharSequence cur = input != null ? input.getFieldText() : null;
+        final boolean canSaveCurrent = !TextUtils.isEmpty(cur) && !cur.toString().trim().isEmpty();
         java.util.ArrayList<CharSequence> names = new java.util.ArrayList<>();
-        for (String t : list) names.add(t.length() > 70 ? t.substring(0, 70).replace('\n', ' ') + " …" : t.replace('\n', ' '));
+        for (int i : idx) {
+            org.telegram.messenger.spark.SparkTemplates.Item t = list.get(i);
+            android.text.SpannableStringBuilder sb = new android.text.SpannableStringBuilder();
+            sb.append(t.isGlobal() ? "" : "📌 ").append(t.name);
+            int s0 = sb.length();
+            sb.append("\n").append(t.preview(45));
+            sb.setSpan(new android.text.style.RelativeSizeSpan(0.8f), s0, sb.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            sb.setSpan(new android.text.style.ForegroundColorSpan(org.telegram.ui.ActionBar.Theme.getColor(org.telegram.ui.ActionBar.Theme.key_windowBackgroundWhiteGrayText)), s0, sb.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            names.add(sb);
+        }
+        if (canSaveCurrent) names.add("💾 Aktuellen Text als Vorlage speichern …");
         names.add("＋ Neue Vorlage …");
         names.add("⚙ Vorlagen verwalten");
         AlertDialog.Builder b = new AlertDialog.Builder(chat.getParentActivity());
         b.setTitle(SparkUi.mark("Textvorlagen"));
         b.setItems(names.toArray(new CharSequence[0]), (d, which) -> {
-            if (which < list.size()) {
-                org.telegram.ui.Components.ChatActivityEnterView input = chat.getChatActivityEnterView();
+            int extra = which - idx.size();
+            if (extra < 0) {
                 if (input == null) return;
-                CharSequence cur = input.getFieldText();
-                String text = list.get(which);
-                input.setFieldText(TextUtils.isEmpty(cur) ? text : cur + (cur.toString().endsWith(" ") ? "" : " ") + text);
+                org.telegram.messenger.spark.SparkTemplates.Item t = list.get(idx.get(which));
+                android.graphics.Paint.FontMetricsInt fm = null;
+                try {
+                    fm = input.getEditField().getPaint().getFontMetricsInt();
+                } catch (Throwable ignore) {}
+                CharSequence text = org.telegram.messenger.spark.SparkTemplates.toSpannable(t, fm);
+                CharSequence now = input.getFieldText();
+                if (TextUtils.isEmpty(now)) {
+                    input.setFieldText(text);
+                } else {
+                    android.text.SpannableStringBuilder sb = new android.text.SpannableStringBuilder(now);
+                    if (!now.toString().endsWith(" ") && !now.toString().endsWith("\n")) sb.append(" ");
+                    sb.append(text);
+                    input.setFieldText(sb);
+                }
                 input.openKeyboard();
-            } else if (which == list.size()) {
-                SparkTemplatesActivity.edit(chat, -1, () -> insertTemplate(chat));
+                return;
+            }
+            if (!canSaveCurrent) extra++;
+            if (extra == 0) {
+                SparkTemplatesActivity.edit(chat, -1, account, dialogId, cur, () ->
+                    BulletinFactory.of(chat).createSimpleBulletin(R.raw.info, "✦ Vorlage gespeichert").show());
+            } else if (extra == 1) {
+                SparkTemplatesActivity.edit(chat, -1, account, dialogId, null, () -> insertTemplate(chat));
             } else {
                 chat.presentFragment(new SparkTemplatesActivity());
             }

@@ -19,6 +19,11 @@ public class SparkChangelog {
     }
 
     public static final Release[] RELEASES = {
+        new Release("0.30", "03.12.2026",
+            "Textvorlagen mit Namen (z. B. „Lieblingsessen“); in der Auswahl steht der Name, darunter der Anfang des Textes",
+            "„💾 Aktuellen Text als Vorlage speichern …“ im Vorlagen-Menü übernimmt den Text aus dem Eingabefeld – mit Formatierung (fett, kursiv, Spoiler, Links …)",
+            "Vorlagen gelten für alle Chats oder nur für einen Chat (📌, stehen dort oben); bestehende Vorlagen werden übernommen"
+        ),
         new Release("0.29", "03.12.2026",
             "Neue Gruppensuche (⋮ in der Chatliste → ✦ Gruppensuche): mehrere Schlagworte, jedes einzeln und kombiniert gesucht, optional #Hashtags in Kanalbeiträgen; lädt Beschreibung und Mitgliederzahl, sortiert nach Treffern; Filter Gruppen/Kanäle und Mindest-Mitglieder"
         ),
