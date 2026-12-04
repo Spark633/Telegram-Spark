@@ -6,7 +6,6 @@ import android.text.TextUtils;
 import android.view.View;
 import android.widget.EditText;
 import android.widget.LinearLayout;
-import android.widget.TextView;
 
 import org.telegram.messenger.R;
 import org.telegram.messenger.UserConfig;
@@ -17,6 +16,7 @@ import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Cells.CheckBoxCell;
+import org.telegram.ui.Cells.TextSettingsCell;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.UItem;
 import org.telegram.ui.Components.UniversalAdapter;
@@ -80,6 +80,14 @@ public class SparkTemplatesActivity extends UniversalFragment {
         return "abgemeldetes Konto";
     }
 
+    /** „Alle“ oder die Namen der gewaehlten Konten. */
+    private static String accountsSummary(ArrayList<Long> users, boolean[] sel) {
+        ArrayList<String> n = new ArrayList<>();
+        for (int k = 0; k < users.size(); k++) if (sel[k]) n.add(accountLabel(users.get(k)));
+        if (n.isEmpty() || n.size() == users.size()) return "Alle";
+        return TextUtils.join(", ", n);
+    }
+
     private static EditText field(Context ctx, String hint) {
         EditText e = new EditText(ctx);
         e.setHint(hint);
@@ -133,37 +141,48 @@ public class SparkTemplatesActivity extends UniversalFragment {
             only = null;
         }
 
-        // Konten (nur bei „alle Chats“ und mehreren angemeldeten Konten)
+        // Konten (nur bei „alle Chats“ und mehreren angemeldeten Konten) – Auswahl im eigenen Fenster
         final ArrayList<Long> accUsers = new ArrayList<>();
-        final ArrayList<CheckBoxCell> accChecks = new ArrayList<>();
         for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
             if (UserConfig.getInstance(a).isClientActivated()) accUsers.add(UserConfig.getInstance(a).getClientUserId());
         }
-        final LinearLayout accBox = new LinearLayout(ctx);
-        accBox.setOrientation(LinearLayout.VERTICAL);
+        final boolean[] accSel = new boolean[accUsers.size()];
+        for (int k = 0; k < accUsers.size(); k++) {
+            accSel[k] = existing == null || existing.users.isEmpty() || existing.users.contains(accUsers.get(k));
+        }
+        final TextSettingsCell accRow = new TextSettingsCell(ctx);
+        accRow.setBackground(Theme.getSelectorDrawable(false));
         if (accUsers.size() > 1) {
-            TextView head = new TextView(ctx);
-            head.setText("Gilt für Konten:");
-            head.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlueHeader));
-            head.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 14);
-            accBox.addView(head, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 24, 8, 24, 0));
-            for (int k = 0; k < accUsers.size(); k++) {
-                long uid = accUsers.get(k);
-                CheckBoxCell c = new CheckBoxCell(ctx, 1);
-                c.setBackground(Theme.getSelectorDrawable(false));
-                boolean on = existing == null || existing.users.isEmpty() || existing.users.contains(uid);
-                c.setText(accountLabel(uid), "", on, false);
-                c.setOnClickListener(v -> c.setChecked(!c.isChecked(), true));
-                accChecks.add(c);
-                accBox.addView(c, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
-            }
-            box.addView(accBox, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+            accRow.setTextAndValue("Gilt für Konten", accountsSummary(accUsers, accSel), false);
+            accRow.setOnClickListener(v -> {
+                LinearLayout list = new LinearLayout(ctx);
+                list.setOrientation(LinearLayout.VERTICAL);
+                final ArrayList<CheckBoxCell> checks = new ArrayList<>();
+                for (int k = 0; k < accUsers.size(); k++) {
+                    CheckBoxCell c = new CheckBoxCell(ctx, 1);
+                    c.setBackground(Theme.getSelectorDrawable(false));
+                    c.setText(accountLabel(accUsers.get(k)), "", accSel[k], false);
+                    c.setOnClickListener(v2 -> c.setChecked(!c.isChecked(), true));
+                    checks.add(c);
+                    list.addView(c, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+                }
+                AlertDialog.Builder pb = new AlertDialog.Builder(ctx);
+                pb.setTitle(SparkUi.mark("Gilt für Konten"));
+                pb.setView(list);
+                pb.setPositiveButton("OK", (d2, w2) -> {
+                    for (int k = 0; k < checks.size(); k++) accSel[k] = checks.get(k).isChecked();
+                    accRow.setTextAndValue("Gilt für Konten", accountsSummary(accUsers, accSel), false);
+                });
+                pb.setNegativeButton("Abbrechen", null);
+                pb.create().show();
+            });
+            box.addView(accRow, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 4, 0, 0));
         }
         if (only != null) {
-            accBox.setVisibility(only.isChecked() ? View.GONE : View.VISIBLE);
+            accRow.setVisibility(only.isChecked() ? View.GONE : View.VISIBLE);
             only.setOnClickListener(v -> {
                 only.setChecked(!only.isChecked(), true);
-                accBox.setVisibility(only.isChecked() ? View.GONE : View.VISIBLE);
+                accRow.setVisibility(only.isChecked() ? View.GONE : View.VISIBLE);
             });
         }
 
@@ -188,9 +207,9 @@ public class SparkTemplatesActivity extends UniversalFragment {
                 it.dialogId = 0;
             }
             it.users.clear();
-            if (it.dialogId == 0 && !accChecks.isEmpty()) {
+            if (it.dialogId == 0 && accUsers.size() > 1) {
                 ArrayList<Long> sel = new ArrayList<>();
-                for (int k = 0; k < accChecks.size(); k++) if (accChecks.get(k).isChecked()) sel.add(accUsers.get(k));
+                for (int k = 0; k < accSel.length; k++) if (accSel[k]) sel.add(accUsers.get(k));
                 // alle oder keins ausgewaehlt = alle Konten (auch spaeter hinzugefuegte)
                 if (!sel.isEmpty() && sel.size() < accUsers.size()) it.users.addAll(sel);
             }
