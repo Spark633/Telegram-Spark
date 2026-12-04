@@ -156,6 +156,7 @@ public class SparkSettingsActivity extends UniversalFragment {
     private static final int ID_CURRENCY_TARGET = 124;
     private static final int ID_GROUP_SEARCH = 125;
     private static final int ID_MSG_SEARCH = 126;
+    private static final int ID_PIN_HIGHLIGHT = 127;
     private static final String[] PAGE_NAMES = {"", "Profil & Personen", "Nachrichten", "Gruppen", "Medien & Bot", "Privatsphäre", "Organisation", "Übersetzen", "Darstellung"};
     private static final String[] PAGE_INFO = {"", "Profil-Werkzeuge, Personen, Notizen", "Werkzeuge, gelöschte Nachrichten, Vor dem Senden fragen, Schlagwort-Alarm",
         "Admins, Admin-Vorlagen, gelöschte & verlassene Chats", "Medien, Bot", "Ghost-Modus, Zwischenablage, Ausblenden", "Lesezeichen, Vorlagen, Statistiken, Duplikate, Auto-Ordner …",
@@ -460,6 +461,7 @@ public class SparkSettingsActivity extends UniversalFragment {
         items.add(UItem.asHeader(getString(R.string.SparkHeaderLook)));
         items.add(check(ID_CHAT_MENU, R.string.SparkChatMenuToggle, SparkConfig.CHAT_MENU));
         items.add(check(ID_MARKER, R.string.SparkMarkerToggle, SparkConfig.SPARK_MARKER));
+        items.add(UItem.asCheck(ID_PIN_HIGHLIGHT, SparkUi.mark("Angeheftete Chats hervorheben (Farbton + Trennlinie)")).setChecked(SparkConfig.getRaw(SparkConfig.PIN_HIGHLIGHT)));
         items.add(check(ID_ALWAYS_DOWNLOADS, R.string.SparkAlwaysDownloadsToggle, SparkConfig.ALWAYS_DOWNLOADS));
         items.add(UItem.asButton(ID_MENU_EDIT, R.drawable.msg_list, "Nachrichten-Menü anpassen"));
         items.add(UItem.asShadow(getString(R.string.SparkLookInfo)));
@@ -670,6 +672,7 @@ public class SparkSettingsActivity extends UniversalFragment {
             case ID_HIDE_GIFT: toggle(SparkConfig.HIDE_GIFT_BUTTON); break;
             case ID_GROUP_SEARCH: toggle(SparkConfig.GROUP_SEARCH); break;
             case ID_MSG_SEARCH: toggle(SparkConfig.MSG_SEARCH); break;
+            case ID_PIN_HIGHLIGHT: toggle(SparkConfig.PIN_HIGHLIGHT); break;
             case ID_CURRENCY_MENU: toggle(SparkConfig.CURRENCY_MENU); break;
             case ID_CURRENCY_AUTO:
                 toggle(SparkConfig.CURRENCY_AUTO);

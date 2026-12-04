@@ -599,6 +599,29 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
     private boolean drawPin;
     private boolean drawPinForced;
     private boolean sparkLocalPin; // Sparkgram: lokal angeheftet (orange statt grau)
+    public boolean sparkPinnedEnd; // Sparkgram: letzter angehefteter Chat -> Trennlinie darunter
+    private static android.graphics.Paint sparkPinPaint;
+
+    /** Sparkgram: ist der Chat in dieser Liste angeheftet (Telegram oder lokal)? */
+    public static boolean sparkIsPinned(int account, TLRPC.Dialog dialog, int dialogsType, int folderId) {
+        if (dialog == null) return false;
+        boolean pinned;
+        if (dialogsType == 7 || dialogsType == 8) {
+            MessagesController.DialogFilter filter = MessagesController.getInstance(account).selectedDialogFilter[dialogsType == 8 ? 1 : 0];
+            pinned = filter != null && filter.pinnedDialogs.indexOfKey(dialog.id) >= 0;
+        } else {
+            pinned = folderId == 0 && dialog.pinned;
+        }
+        return pinned || org.telegram.messenger.spark.SparkConfig.get(org.telegram.messenger.spark.SparkConfig.LOCAL_PINS)
+            && org.telegram.messenger.spark.SparkPins.isPinned(account, dialog.id);
+    }
+
+    private android.graphics.Paint sparkPinPaint(boolean local, int alpha) {
+        if (sparkPinPaint == null) sparkPinPaint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        int color = local ? 0xFFFF9800 : Theme.getColor(Theme.key_windowBackgroundWhiteBlueText, resourcesProvider);
+        sparkPinPaint.setColor(ColorUtils.setAlphaComponent(color, alpha));
+        return sparkPinPaint;
+    }
     private static android.graphics.Paint sparkPinPaint;
     private int pinTop;
     private int pinLeft;
@@ -4068,6 +4091,11 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
             Theme.dialogs_pinnedPaint.setColor(Theme.getColor(Theme.key_chats_pinnedOverlay, resourcesProvider));
             Theme.dialogs_pinnedPaint.setAlpha((int) (Theme.dialogs_pinnedPaint.getAlpha() * (1f - rightFragmentOpenedProgress)));
             //canvas.drawRect(-xOffset, 0, getMeasuredWidth(), getMeasuredHeight() - translateY, Theme.dialogs_pinnedPaint);
+            // Sparkgram: angeheftete Chats leicht einfaerben
+            if (isDialogCell && drawPin && currentDialogFolderId == 0 && org.telegram.messenger.spark.SparkConfig.get(org.telegram.messenger.spark.SparkConfig.PIN_HIGHLIGHT)) {
+                int alpha = (int) ((Theme.isCurrentThemeDark() ? 0x26 : 0x14) * (1f - rightFragmentOpenedProgress));
+                canvas.drawRect(0, 0, getMeasuredWidth(), getMeasuredHeight() - translateY, sparkPinPaint(sparkLocalPin, alpha));
+            }
         }
         canvas.restore();
 
@@ -4858,6 +4886,14 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
             canvas.clipRect(0, getMeasuredHeight() * (1f - archivedChatsDrawable.getPullProgress()), getMeasuredWidth(), getMeasuredHeight());
             archivedChatsDrawable.draw(canvas);
             canvas.restore();
+        }
+
+        // Sparkgram: Trennlinie unter dem letzten angehefteten Chat
+        if (sparkPinnedEnd && isDialogCell && drawPin && currentDialogFolderId == 0 && rightFragmentOpenedProgress != 1
+                && org.telegram.messenger.spark.SparkConfig.get(org.telegram.messenger.spark.SparkConfig.PIN_HIGHLIGHT)) {
+            float h = AndroidUtilities.dp(2);
+            float bottom = getMeasuredHeight() - rightFragmentOffset * rightFragmentOpenedProgress;
+            canvas.drawRect(0, bottom - h, getMeasuredWidth(), bottom, sparkPinPaint(sparkLocalPin, (int) (0x80 * (1f - rightFragmentOpenedProgress))));
         }
 
         if (useSeparator) {

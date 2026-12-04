@@ -997,6 +997,9 @@ public class DialogsAdapter extends RecyclerListView.SelectionAdapter implements
                     cell.isHiddenInCommunity = communityId != 0 && ChatObject.isHiddenInCommunity(currentAccount, dialog.id);
                     cell.useSeparator = false; // nextDialog != null;
                     cell.fullSeparator = false; // dialog.pinned && nextDialog != null && !nextDialog.pinned;
+                    // Sparkgram: letzter angehefteter Chat
+                    cell.sparkPinnedEnd = nextDialog != null && DialogCell.sparkIsPinned(currentAccount, dialog, dialogsType, folderId)
+                        && !DialogCell.sparkIsPinned(currentAccount, nextDialog, dialogsType, folderId);
                     if (dialogsType == DialogsActivity.DIALOGS_TYPE_DEFAULT) {
                         if (AndroidUtilities.isTablet()) {
                             cell.setDialogSelected(dialog.id == openedDialogId);
