@@ -29,13 +29,15 @@ public class SparkTemplates {
         public JSONArray entities;   // Formatierung (fett, kursiv, Spoiler …)
         public int account;
         public long dialogId;        // 0 = alle Chats
+        public ArrayList<Long> users = new ArrayList<>(); // Konten (Nutzer-IDs) fuer „alle Chats“; leer = alle Konten
 
         public boolean isGlobal() {
             return dialogId == 0;
         }
 
         public boolean visibleIn(int acc, long dialog) {
-            return dialogId == 0 || account == acc && dialogId == dialog;
+            if (dialogId != 0) return account == acc && dialogId == dialog;
+            return users.isEmpty() || users.contains(org.telegram.messenger.UserConfig.getInstance(acc).getClientUserId());
         }
 
         public String preview(int max) {
@@ -69,6 +71,8 @@ public class SparkTemplates {
                 it.entities = o.optJSONArray("e");
                 it.account = o.optInt("a");
                 it.dialogId = o.optLong("d");
+                JSONArray us = o.optJSONArray("us");
+                if (us != null) for (int k = 0; k < us.length(); k++) it.users.add(us.optLong(k));
                 if (TextUtils.isEmpty(it.name)) it.name = defaultName(it.text);
                 list.add(it);
             }
@@ -89,6 +93,10 @@ public class SparkTemplates {
                 if (it.dialogId != 0) {
                     o.put("a", it.account);
                     o.put("d", it.dialogId);
+                } else if (!it.users.isEmpty()) {
+                    JSONArray us = new JSONArray();
+                    for (long u : it.users) us.put(u);
+                    o.put("us", us);
                 }
                 a.put(o);
             }
@@ -102,7 +110,7 @@ public class SparkTemplates {
     public static ArrayList<Integer> indicesFor(ArrayList<Item> list, int account, long dialogId) {
         ArrayList<Integer> res = new ArrayList<>();
         for (int i = 0; i < list.size(); i++) if (!list.get(i).isGlobal() && list.get(i).visibleIn(account, dialogId)) res.add(i);
-        for (int i = 0; i < list.size(); i++) if (list.get(i).isGlobal()) res.add(i);
+        for (int i = 0; i < list.size(); i++) if (list.get(i).isGlobal() && list.get(i).visibleIn(account, dialogId)) res.add(i);
         return res;
     }
 

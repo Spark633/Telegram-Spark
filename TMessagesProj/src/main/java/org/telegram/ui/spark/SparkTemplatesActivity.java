@@ -6,8 +6,12 @@ import android.text.TextUtils;
 import android.view.View;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.TextView;
 
 import org.telegram.messenger.R;
+import org.telegram.messenger.UserConfig;
+import org.telegram.messenger.UserObject;
+import org.telegram.tgnet.TLRPC;
 import org.telegram.messenger.spark.SparkTemplates;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.BaseFragment;
@@ -43,7 +47,13 @@ public class SparkTemplatesActivity extends UniversalFragment {
                 items.add(UItem.asHeader("Für alle Chats"));
                 header = true;
             }
-            items.add(UItem.asButton(ID_BASE + i, t.name, t.preview(25)));
+            if (t.users.isEmpty()) {
+                items.add(UItem.asButton(ID_BASE + i, t.name, t.preview(25)));
+            } else {
+                ArrayList<String> n = new ArrayList<>();
+                for (long u : t.users) n.add(accountLabel(u));
+                items.add(UItem.asButton(ID_BASE + i, t.name, "nur " + TextUtils.join(", ", n)));
+            }
         }
         header = false;
         for (int i = 0; i < list.size(); i++) {
@@ -56,6 +66,18 @@ public class SparkTemplatesActivity extends UniversalFragment {
             items.add(UItem.asButton(ID_BASE + i, t.name, SparkNotesActivity.dialogName(t.account, t.dialogId)));
         }
         items.add(UItem.asShadow("Im Chat: ⋮ → ✦ Sparkgram → Notiz & Medien → Textvorlagen. Dort kannst du auch den Text im Eingabefeld als Vorlage speichern – mit Formatierung. Antippen = bearbeiten, lange drücken = löschen."));
+    }
+
+    /** Name eines angemeldeten Kontos zur Nutzer-ID. */
+    static String accountLabel(long uid) {
+        for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
+            UserConfig uc = UserConfig.getInstance(a);
+            if (uc.isClientActivated() && uc.getClientUserId() == uid) {
+                TLRPC.User u = uc.getCurrentUser();
+                return u != null ? UserObject.getUserName(u) : "Konto " + (a + 1);
+            }
+        }
+        return "abgemeldetes Konto";
     }
 
     private static EditText field(Context ctx, String hint) {
@@ -106,15 +128,50 @@ public class SparkTemplatesActivity extends UniversalFragment {
             String chatName = SparkNotesActivity.dialogName(scopeAccount, scopeDialog);
             boolean checked = existing != null ? !existing.isGlobal() : false;
             only.setText("Nur in „" + chatName + "“", "", checked, false);
-            only.setOnClickListener(v -> only.setChecked(!only.isChecked(), true));
             box.addView(only, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 8, 0, 0));
         } else {
             only = null;
         }
 
+        // Konten (nur bei „alle Chats“ und mehreren angemeldeten Konten)
+        final ArrayList<Long> accUsers = new ArrayList<>();
+        final ArrayList<CheckBoxCell> accChecks = new ArrayList<>();
+        for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
+            if (UserConfig.getInstance(a).isClientActivated()) accUsers.add(UserConfig.getInstance(a).getClientUserId());
+        }
+        final LinearLayout accBox = new LinearLayout(ctx);
+        accBox.setOrientation(LinearLayout.VERTICAL);
+        if (accUsers.size() > 1) {
+            TextView head = new TextView(ctx);
+            head.setText("Gilt für Konten:");
+            head.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlueHeader));
+            head.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 14);
+            accBox.addView(head, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 24, 8, 24, 0));
+            for (int k = 0; k < accUsers.size(); k++) {
+                long uid = accUsers.get(k);
+                CheckBoxCell c = new CheckBoxCell(ctx, 1);
+                c.setBackground(Theme.getSelectorDrawable(false));
+                boolean on = existing == null || existing.users.isEmpty() || existing.users.contains(uid);
+                c.setText(accountLabel(uid), "", on, false);
+                c.setOnClickListener(v -> c.setChecked(!c.isChecked(), true));
+                accChecks.add(c);
+                accBox.addView(c, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+            }
+            box.addView(accBox, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+        }
+        if (only != null) {
+            accBox.setVisibility(only.isChecked() ? View.GONE : View.VISIBLE);
+            only.setOnClickListener(v -> {
+                only.setChecked(!only.isChecked(), true);
+                accBox.setVisibility(only.isChecked() ? View.GONE : View.VISIBLE);
+            });
+        }
+
         AlertDialog.Builder b = new AlertDialog.Builder(ctx);
         b.setTitle(SparkUi.mark(existing == null ? "Neue Vorlage" : "Vorlage bearbeiten"));
-        b.setView(box);
+        android.widget.ScrollView scroll = new android.widget.ScrollView(ctx);
+        scroll.addView(box);
+        b.setView(scroll);
         b.setPositiveButton("Speichern", (d, w) -> {
             CharSequence content = text.getText();
             if (content == null || content.toString().trim().isEmpty()) return;
@@ -129,6 +186,13 @@ public class SparkTemplatesActivity extends UniversalFragment {
             } else {
                 it.account = 0;
                 it.dialogId = 0;
+            }
+            it.users.clear();
+            if (it.dialogId == 0 && !accChecks.isEmpty()) {
+                ArrayList<Long> sel = new ArrayList<>();
+                for (int k = 0; k < accChecks.size(); k++) if (accChecks.get(k).isChecked()) sel.add(accUsers.get(k));
+                // alle oder keins ausgewaehlt = alle Konten (auch spaeter hinzugefuegte)
+                if (!sel.isEmpty() && sel.size() < accUsers.size()) it.users.addAll(sel);
             }
             if (existing == null || index >= l.size()) l.add(it);
             SparkTemplates.save(l);

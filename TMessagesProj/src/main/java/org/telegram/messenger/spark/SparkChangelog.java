@@ -19,6 +19,9 @@ public class SparkChangelog {
     }
 
     public static final Release[] RELEASES = {
+        new Release("0.32", "04.12.2026",
+            "Textvorlagen: bei mehreren Konten lässt sich wählen, in welchen Konten eine Vorlage „für alle Chats“ erscheint (Standard: alle Konten)"
+        ),
         new Release("0.31", "03.12.2026",
             "Neue Nachrichtensuche (⋮ in der Chatliste → ✦ Nachrichtensuche): Suchbegriff mit Filtern „Von“ (Alle / Ich / bestimmte Person) und „Wo“ (Überall / Gruppen / Privatchats / Kanäle)",
             "Bei einer Person werden euer Privatchat und alle gemeinsamen Gruppen gezielt durchsucht – auch ohne Suchbegriff (dann alle ihre Nachrichten)",
