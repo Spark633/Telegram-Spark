@@ -39,6 +39,7 @@ public class SparkGroupSearchActivity extends UniversalFragment {
     private static final int ID_TYPE = 3;
     private static final int ID_MIN = 4;
     private static final int ID_SEARCH = 5;
+    private static final int ID_NOT_JOINED = 6;
     private static final int ID_BASE = 1000;
 
     private static final String[] TYPE_NAMES = {"Gruppen und Kanäle", "nur Gruppen", "nur Kanäle"};
@@ -79,6 +80,10 @@ public class SparkGroupSearchActivity extends UniversalFragment {
         return SparkConfig.prefs().getInt("groupSearchType", 0);
     }
 
+    private boolean notJoined() {
+        return SparkConfig.prefs().getBoolean("groupSearchNotJoined", false);
+    }
+
     private int minMembers() {
         return SparkConfig.prefs().getInt("groupSearchMin", 0);
     }
@@ -89,6 +94,7 @@ public class SparkGroupSearchActivity extends UniversalFragment {
         items.add(UItem.asCheck(ID_HASHTAGS, "Auch #Hashtags in Kanalbeiträgen suchen").setChecked(hashtags()));
         items.add(UItem.asButton(ID_TYPE, R.drawable.msg_groups, "Anzeigen", TYPE_NAMES[type()]));
         items.add(UItem.asButton(ID_MIN, R.drawable.msg_contacts, "Mindestens Mitglieder", String.valueOf(minMembers())));
+        items.add(UItem.asCheck(ID_NOT_JOINED, "Nur Gruppen, in denen ich nicht bin").setChecked(notJoined()));
         items.add(UItem.asButton(ID_SEARCH, R.drawable.msg_search, running ? "Suche läuft …" : "Suchen").accent());
         if (running) {
             items.add(UItem.asShadow(progress != null ? progress : "Suche läuft …"));
@@ -98,7 +104,9 @@ public class SparkGroupSearchActivity extends UniversalFragment {
 
         shown.clear();
         int t = type(), min = minMembers();
+        boolean onlyNew = notJoined();
         for (Result r : found.values()) {
+            if (onlyNew && !ChatObject.isNotInChat(getMessagesController().getChat(r.chat.id) != null ? getMessagesController().getChat(r.chat.id) : r.chat)) continue;
             boolean channel = ChatObject.isChannel(r.chat) && !r.chat.megagroup;
             if (t == 1 && channel || t == 2 && !channel) continue;
             if (r.members < min) continue;
@@ -135,6 +143,9 @@ public class SparkGroupSearchActivity extends UniversalFragment {
             editQuery();
         } else if (item.id == ID_HASHTAGS) {
             SparkConfig.prefs().edit().putBoolean("groupSearchHashtags", !hashtags()).apply();
+            listView.adapter.update(true);
+        } else if (item.id == ID_NOT_JOINED) {
+            SparkConfig.prefs().edit().putBoolean("groupSearchNotJoined", !notJoined()).apply();
             listView.adapter.update(true);
         } else if (item.id == ID_TYPE) {
             SparkConfig.prefs().edit().putInt("groupSearchType", (type() + 1) % TYPE_NAMES.length).apply();
