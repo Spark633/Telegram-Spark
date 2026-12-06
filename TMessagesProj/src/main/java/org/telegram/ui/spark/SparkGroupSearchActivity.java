@@ -144,7 +144,7 @@ public class SparkGroupSearchActivity extends UniversalFragment {
             }
             boolean channel = ChatObject.isChannel(r.chat) && !r.chat.megagroup;
             items.add(UItem.asButton(ID_BASE + i, r.chat.title, String.format(Locale.GERMANY, "%,d 👥", r.members)));
-            String kind = (channel ? "📢 Kanal" : "👥 Gruppe") + (r.hashtagHits > 0 ? " · #" : "");
+            String kind = (channel ? "📢 Kanal" : "👥 Gruppe") + " · " + r.score + "/" + words + " Tags" + (r.hashtagHits > 0 ? " · #" : "");
             items.add(UItem.asShadow(TextUtils.isEmpty(r.snippet) ? kind : kind + " · " + r.snippet));
         }
     }

@@ -23,7 +23,7 @@ public class SparkChangelog {
             "Textvorlagen: bei mehreren Konten lässt sich über „Gilt für Konten“ (eigenes Auswahlfenster) wählen, in welchen Konten eine Vorlage „für alle Chats“ erscheint (Standard: alle Konten)",
             "Angeheftete Chats sind leicht eingefärbt (lokal angeheftete orange), unter dem letzten angehefteten Chat steht eine Trennlinie – abschaltbar unter Darstellung",
             "Gruppensuche: Filter „Nur Gruppen, in denen ich nicht bin“",
-            "Gruppensuche: Suchwörter heißen jetzt Tags; Treffer in Abschnitten nach passenden Tags („Alle 3 Tags“, „2 von 3 Tags“ …), rechts die Mitgliederzahl, Kanal/Gruppe in der Beschreibungszeile",
+            "Gruppensuche: Suchwörter heißen jetzt Tags; Treffer in Abschnitten nach passenden Tags („Alle 3 Tags“, „2 von 3 Tags“ …), rechts die Mitgliederzahl, Kanal/Gruppe und passende Tags (z. B. 2/3) in der Beschreibungszeile",
             "Gruppensuche: Filter „Mindestens passende Tags“ (1, 2 … oder alle) – lädt dafür bei Bedarf weitere Beschreibungen nach"
         ),
         new Release("0.31", "03.12.2026",
