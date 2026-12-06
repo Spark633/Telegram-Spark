@@ -600,7 +600,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
     private boolean drawPinForced;
     private boolean sparkLocalPin; // Sparkgram: lokal angeheftet (orange statt grau)
     public boolean sparkPinnedEnd; // Sparkgram: letzter angehefteter Chat -> Trennlinie darunter
-    private static android.graphics.Paint sparkPinPaint;
+    private static android.graphics.Paint sparkHighlightPaint;
 
     /** Sparkgram: ist der Chat in dieser Liste angeheftet (Telegram oder lokal)? */
     public static boolean sparkIsPinned(int account, TLRPC.Dialog dialog, int dialogsType, int folderId) {
@@ -616,11 +616,11 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
             && org.telegram.messenger.spark.SparkPins.isPinned(account, dialog.id);
     }
 
-    private android.graphics.Paint sparkPinPaint(boolean local, int alpha) {
-        if (sparkPinPaint == null) sparkPinPaint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+    private android.graphics.Paint sparkHighlightPaint(boolean local, int alpha) {
+        if (sparkHighlightPaint == null) sparkHighlightPaint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
         int color = local ? 0xFFFF9800 : Theme.getColor(Theme.key_windowBackgroundWhiteBlueText, resourcesProvider);
-        sparkPinPaint.setColor(ColorUtils.setAlphaComponent(color, alpha));
-        return sparkPinPaint;
+        sparkHighlightPaint.setColor(ColorUtils.setAlphaComponent(color, alpha));
+        return sparkHighlightPaint;
     }
     private static android.graphics.Paint sparkPinPaint;
     private int pinTop;
@@ -4094,7 +4094,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
             // Sparkgram: angeheftete Chats leicht einfaerben
             if (isDialogCell && drawPin && currentDialogFolderId == 0 && org.telegram.messenger.spark.SparkConfig.get(org.telegram.messenger.spark.SparkConfig.PIN_HIGHLIGHT)) {
                 int alpha = (int) ((Theme.isCurrentThemeDark() ? 0x26 : 0x14) * (1f - rightFragmentOpenedProgress));
-                canvas.drawRect(0, 0, getMeasuredWidth(), getMeasuredHeight() - translateY, sparkPinPaint(sparkLocalPin, alpha));
+                canvas.drawRect(0, 0, getMeasuredWidth(), getMeasuredHeight() - translateY, sparkHighlightPaint(sparkLocalPin, alpha));
             }
         }
         canvas.restore();
@@ -4893,7 +4893,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                 && org.telegram.messenger.spark.SparkConfig.get(org.telegram.messenger.spark.SparkConfig.PIN_HIGHLIGHT)) {
             float h = AndroidUtilities.dp(2);
             float bottom = getMeasuredHeight() - rightFragmentOffset * rightFragmentOpenedProgress;
-            canvas.drawRect(0, bottom - h, getMeasuredWidth(), bottom, sparkPinPaint(sparkLocalPin, (int) (0x80 * (1f - rightFragmentOpenedProgress))));
+            canvas.drawRect(0, bottom - h, getMeasuredWidth(), bottom, sparkHighlightPaint(sparkLocalPin, (int) (0x80 * (1f - rightFragmentOpenedProgress))));
         }
 
         if (useSeparator) {

@@ -155,8 +155,8 @@ public class SparkTemplatesActivity extends UniversalFragment {
         if (accUsers.size() > 1) {
             accRow.setTextAndValue("Gilt für Konten", accountsSummary(accUsers, accSel), false);
             accRow.setOnClickListener(v -> {
-                LinearLayout list = new LinearLayout(ctx);
-                list.setOrientation(LinearLayout.VERTICAL);
+                LinearLayout accList = new LinearLayout(ctx);
+                accList.setOrientation(LinearLayout.VERTICAL);
                 final ArrayList<CheckBoxCell> checks = new ArrayList<>();
                 for (int k = 0; k < accUsers.size(); k++) {
                     CheckBoxCell c = new CheckBoxCell(ctx, 1);
@@ -164,11 +164,11 @@ public class SparkTemplatesActivity extends UniversalFragment {
                     c.setText(accountLabel(accUsers.get(k)), "", accSel[k], false);
                     c.setOnClickListener(v2 -> c.setChecked(!c.isChecked(), true));
                     checks.add(c);
-                    list.addView(c, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+                    accList.addView(c, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
                 }
                 AlertDialog.Builder pb = new AlertDialog.Builder(ctx);
                 pb.setTitle(SparkUi.mark("Gilt für Konten"));
-                pb.setView(list);
+                pb.setView(accList);
                 pb.setPositiveButton("OK", (d2, w2) -> {
                     for (int k = 0; k < checks.size(); k++) accSel[k] = checks.get(k).isChecked();
                     accRow.setTextAndValue("Gilt für Konten", accountsSummary(accUsers, accSel), false);
