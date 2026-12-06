@@ -28,7 +28,7 @@ import java.util.LinkedHashSet;
 import java.util.Locale;
 
 /**
- * Gruppensuche mit Schlagworten: sucht jedes Wort einzeln und in Kombinationen ueber Telegrams globale Suche,
+ * Gruppensuche mit Tags: sucht jeden Tag einzeln und in Kombinationen ueber Telegrams globale Suche,
  * optional zusaetzlich als #Hashtag in oeffentlichen Kanaelen, laedt die Beschreibungen und sortiert nach Treffern
  * in Name, Benutzername und Beschreibung.
  */
@@ -40,6 +40,8 @@ public class SparkGroupSearchActivity extends UniversalFragment {
     private static final int ID_MIN = 4;
     private static final int ID_SEARCH = 5;
     private static final int ID_NOT_JOINED = 6;
+    private static final int ID_MIN_TAGS = 7;
+    private static final int TAGS_ALL = 99;
     private static final int ID_BASE = 1000;
 
     private static final String[] TYPE_NAMES = {"Gruppen und Kanäle", "nur Gruppen", "nur Kanäle"};
@@ -49,9 +51,10 @@ public class SparkGroupSearchActivity extends UniversalFragment {
         TLRPC.Chat chat;
         String about;
         int members;
-        int score;          // Anzahl getroffener Schlagworte
+        int score;          // Anzahl getroffener Tags
         int hashtagHits;    // gefunden ueber #Hashtag
         String snippet;
+        boolean aboutLoaded;
     }
 
     private String query = "";
@@ -84,22 +87,33 @@ public class SparkGroupSearchActivity extends UniversalFragment {
         return SparkConfig.prefs().getBoolean("groupSearchNotJoined", false);
     }
 
+    /** Mindestens passende Tags (1 … 4 oder TAGS_ALL). */
+    private int minTagsSetting() {
+        return SparkConfig.prefs().getInt("groupSearchMinTags", 1);
+    }
+
+    private int minTags() {
+        int n = Math.max(1, words().size());
+        return Math.min(minTagsSetting(), n);
+    }
+
     private int minMembers() {
         return SparkConfig.prefs().getInt("groupSearchMin", 0);
     }
 
     @Override
     protected void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
-        items.add(UItem.asButton(ID_QUERY, R.drawable.msg_search, "Schlagworte", query.isEmpty() ? "antippen" : query));
+        items.add(UItem.asButton(ID_QUERY, R.drawable.msg_search, "Tags", query.isEmpty() ? "antippen" : query));
         items.add(UItem.asCheck(ID_HASHTAGS, "Auch #Hashtags in Kanalbeiträgen suchen").setChecked(hashtags()));
         items.add(UItem.asButton(ID_TYPE, R.drawable.msg_groups, "Anzeigen", TYPE_NAMES[type()]));
         items.add(UItem.asButton(ID_MIN, R.drawable.msg_contacts, "Mindestens Mitglieder", String.valueOf(minMembers())));
+        items.add(UItem.asButton(ID_MIN_TAGS, R.drawable.msg_filled_general, "Mindestens passende Tags", minTagsSetting() == TAGS_ALL ? "alle" : String.valueOf(minTagsSetting())));
         items.add(UItem.asCheck(ID_NOT_JOINED, "Nur Gruppen, in denen ich nicht bin").setChecked(notJoined()));
         items.add(UItem.asButton(ID_SEARCH, R.drawable.msg_search, running ? "Suche läuft …" : "Suchen").accent());
         if (running) {
             items.add(UItem.asShadow(progress != null ? progress : "Suche läuft …"));
         } else {
-            items.add(UItem.asShadow("Jedes Wort wird einzeln und kombiniert gesucht. Treffer werden danach sortiert, wie viele deiner Wörter im Namen oder in der Beschreibung vorkommen. Telegram findet nur Gruppen, deren Name oder @Name ein Wort enthält – oder die per #Hashtag auftauchen."));
+            items.add(UItem.asShadow("Jeder Tag wird einzeln und kombiniert gesucht. Treffer sind danach gruppiert, wie viele deiner Tags im Namen, @Namen oder in der Beschreibung vorkommen. Telegram findet nur Gruppen, deren Name oder @Name einen Tag enthält – oder die per #Hashtag auftauchen."));
         }
 
         shown.clear();
@@ -110,20 +124,28 @@ public class SparkGroupSearchActivity extends UniversalFragment {
             boolean channel = ChatObject.isChannel(r.chat) && !r.chat.megagroup;
             if (t == 1 && channel || t == 2 && !channel) continue;
             if (r.members < min) continue;
+            if (r.score < minTags()) continue;
             shown.add(r);
         }
         Collections.sort(shown, (a, b) -> a.score != b.score ? b.score - a.score : b.members - a.members);
-        if (!found.isEmpty()) {
-            items.add(UItem.asHeader(shown.size() + " Treffer"));
+        if (!found.isEmpty() && shown.isEmpty()) {
+            items.add(UItem.asHeader("0 Treffer"));
         }
         int words = words().size();
+        int lastScore = -1;
         for (int i = 0; i < shown.size() && i < 200; i++) {
             Result r = shown.get(i);
+            if (r.score != lastScore) {
+                lastScore = r.score;
+                int count = 0;
+                for (Result o : shown) if (o.score == r.score) count++;
+                String head = r.score >= words ? (words == 1 ? "Tag passt" : "Alle " + words + " Tags") : r.score + " von " + words + " Tags";
+                items.add(UItem.asHeader(head + " (" + count + ")"));
+            }
             boolean channel = ChatObject.isChannel(r.chat) && !r.chat.megagroup;
-            String info = (channel ? "📢 Kanal" : "👥 Gruppe") + " · " + r.members + " · " + r.score + "/" + words + " Wörter"
-                + (r.hashtagHits > 0 ? " · #" : "");
-            items.add(UItem.asButton(ID_BASE + i, r.chat.title, info));
-            if (!TextUtils.isEmpty(r.snippet)) items.add(UItem.asShadow(r.snippet));
+            items.add(UItem.asButton(ID_BASE + i, r.chat.title, String.format(Locale.GERMANY, "%,d 👥", r.members)));
+            String kind = (channel ? "📢 Kanal" : "👥 Gruppe") + (r.hashtagHits > 0 ? " · #" : "");
+            items.add(UItem.asShadow(TextUtils.isEmpty(r.snippet) ? kind : kind + " · " + r.snippet));
         }
     }
 
@@ -144,6 +166,17 @@ public class SparkGroupSearchActivity extends UniversalFragment {
         } else if (item.id == ID_HASHTAGS) {
             SparkConfig.prefs().edit().putBoolean("groupSearchHashtags", !hashtags()).apply();
             listView.adapter.update(true);
+        } else if (item.id == ID_MIN_TAGS) {
+            int cur = minTagsSetting();
+            int next = cur == TAGS_ALL ? 1 : cur + 1;
+            if (next > 4 || next >= Math.max(2, words().size())) next = cur == TAGS_ALL ? 1 : TAGS_ALL;
+            SparkConfig.prefs().edit().putInt("groupSearchMinTags", next).apply();
+            listView.adapter.update(true);
+            if (!running && !found.isEmpty() && next != 1) {
+                // fehlende Beschreibungen nachladen, damit keine Gruppe zu Unrecht wegfaellt
+                running = true;
+                loadAbouts(token);
+            }
         } else if (item.id == ID_NOT_JOINED) {
             SparkConfig.prefs().edit().putBoolean("groupSearchNotJoined", !notJoined()).apply();
             listView.adapter.update(true);
@@ -204,8 +237,8 @@ public class SparkGroupSearchActivity extends UniversalFragment {
         FrameLayout box = new FrameLayout(getParentActivity());
         box.addView(edit, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 24, 0, 24, 0));
         AlertDialog.Builder b = new AlertDialog.Builder(getParentActivity());
-        b.setTitle(SparkUi.mark("Schlagworte"));
-        b.setMessage("Bis zu 5 Wörter, mit Leerzeichen getrennt.");
+        b.setTitle(SparkUi.mark("Tags"));
+        b.setMessage("Bis zu 5 Tags, mit Leerzeichen getrennt.");
         b.setView(box);
         b.setPositiveButton("Suchen", (d, w) -> {
             query = edit.getText().toString().trim();
@@ -305,8 +338,17 @@ public class SparkGroupSearchActivity extends UniversalFragment {
         ArrayList<Result> list = new ArrayList<>(found.values());
         Collections.sort(list, (a, b) -> a.score != b.score ? b.score - a.score : b.members - a.members);
         final ArrayList<Result> todo = new ArrayList<>();
+        int need = minTags();
+        int top = 0;
         for (Result r : list) {
-            if (ChatObject.isChannel(r.chat) && todo.size() < 30) todo.add(r);
+            if (!ChatObject.isChannel(r.chat) || r.aboutLoaded) continue;
+            if (top < 30) {
+                todo.add(r);
+                top++;
+            } else if (need > 1 && r.score < need && todo.size() < 80) {
+                // bei strengerem Filter: auch weiter unten Beschreibungen laden
+                todo.add(r);
+            }
         }
         nextAbout(my, todo, 0);
     }
@@ -327,6 +369,7 @@ public class SparkGroupSearchActivity extends UniversalFragment {
             if (res instanceof TLRPC.TL_messages_chatFull) {
                 TLRPC.TL_messages_chatFull f = (TLRPC.TL_messages_chatFull) res;
                 if (f.full_chat != null) {
+                    r.aboutLoaded = true;
                     r.about = f.full_chat.about;
                     if (f.full_chat.participants_count > 0) r.members = f.full_chat.participants_count;
                     r.score = score(r);
@@ -337,7 +380,7 @@ public class SparkGroupSearchActivity extends UniversalFragment {
         }));
     }
 
-    /** Stelle der Beschreibung mit dem ersten Schlagwort (ca. 120 Zeichen). */
+    /** Stelle der Beschreibung mit dem ersten Tag (ca. 120 Zeichen). */
     private String snippet(String about) {
         if (TextUtils.isEmpty(about)) return null;
         String low = about.toLowerCase(Locale.ROOT);
